@@ -1,0 +1,38 @@
+name: Build Evanesco
+on: [workflow_dispatch, push]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Qt 6 (LLVM-MinGW)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.0'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_llvm_mingw'
+
+      - name: Install Build Tools (LLVM-MinGW, Ninja, Just)
+        run: |
+          choco install -y llvm-mingw ninja just
+
+      - name: Configure and Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release
+
+      - name: Package Dependencies (windeployqt)
+        run: |
+          windeployqt build/Evanesco.exe
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Evanesco-Build
+          path: build/
